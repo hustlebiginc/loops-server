@@ -51,7 +51,16 @@ return [
             'throw' => false,
         ],
 
-        's3' => [
+        // The media disk. Avatars, videos and thumbnails all go through the disk
+        // named "s3". Set MEDIA_STORAGE=local to keep them on this server under
+        // storage/app/public (served from APP_URL/storage) instead of S3 or R2.
+        's3' => env('MEDIA_STORAGE', 's3') === 'local' ? [
+            'driver' => 'local',
+            'root' => storage_path('app/public'),
+            'url' => env('APP_URL').'/storage',
+            'visibility' => 'public',
+            'throw' => false,
+        ] : [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),
