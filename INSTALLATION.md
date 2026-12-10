@@ -112,13 +112,17 @@ MAIL_FROM_ADDRESS="hello@example.com"
 MAIL_FROM_NAME="${APP_NAME}"
 
 # Storage
-# Loops uses S3-compatible storage by default. To use S3, uncomment and fill
-# in the values below. To run on local disk instead, leave them commented and
+# Where avatars, videos and thumbnails are stored: "s3" (the default, any
+# S3-compatible service) or "local" (this server's disk). For local storage,
 # see "Using Local Storage Instead of S3" below.
+MEDIA_STORAGE=s3
+# With MEDIA_STORAGE=s3, uncomment and fill in the values below. Set
+# AWS_ENDPOINT for services other than Amazon S3, such as Cloudflare R2.
 # AWS_ACCESS_KEY_ID=
 # AWS_SECRET_ACCESS_KEY=
 # AWS_DEFAULT_REGION=us-east-1
 # AWS_BUCKET=
+# AWS_ENDPOINT=
 # AWS_USE_PATH_STYLE_ENDPOINT=false
 # AWS_URL=
 
@@ -133,25 +137,21 @@ FFPROBE_BINARIES=/usr/bin/ffprobe
 ## Using Local Storage Instead of S3
 
 > [!NOTE]
-> By default Loops stores avatars and videos on S3-compatible storage. If you'd rather keep everything on your server's local disk, the steps below switch storage over with a single config change — no code modifications required.
+> By default Loops stores avatars and videos on S3-compatible storage. If you'd rather keep everything on your server's local disk, set one environment variable. No config or code changes are needed.
 
-Loops resolves its media disk by the name `s3`. Avatars, videos, and thumbnails are all read and written through `Storage::disk('s3')` and the FFmpeg processing pipeline. Because Laravel disks are just named configuration entries, you can repoint that name at the `local` driver and every storage call will use your server's filesystem instead of an S3 bucket.
+Loops resolves its media disk by the name `s3`. Avatars, videos, and thumbnails are all read and written through `Storage::disk('s3')` and the FFmpeg processing pipeline. The `MEDIA_STORAGE` variable decides what that disk points at: an S3 bucket (`s3`, the default) or your server's filesystem (`local`).
 
-### 1. Redefine the `s3` Disk
+### 1. Set `MEDIA_STORAGE`
 
-Open `config/filesystems.php` and replace the `s3` disk definition with a local one:
+In your `.env`:
 
-```php
-'s3' => [
-    'driver' => 'local',
-    'root' => storage_path('app/public'),
-    'url' => env('APP_URL').'/storage',
-    'visibility' => 'public',
-    'throw' => false,
-],
+```env
+MEDIA_STORAGE=local
 ```
 
-The disk keeps the name `s3`, but now stores files under `storage/app/public` and serves them from `APP_URL/storage`. Any `AWS_*` values in your `.env` are simply ignored.
+The disk keeps the name `s3`, but now stores files under `storage/app/public` and serves them from `APP_URL/storage`. Any `AWS_*` values in your `.env` are ignored. Make sure `APP_URL` is the address people actually use to reach your instance, because media URLs are built from it.
+
+To go back to S3 later, set `MEDIA_STORAGE=s3` (or remove the line) and fill in the `AWS_*` values. Files already stored locally are not copied to the bucket for you.
 
 ### 2. Confirm the Storage Symlink
 
@@ -175,12 +175,10 @@ php artisan config:cache
 ### Caveats
 
 - **Disk space:** All avatars and videos now live on your server's disk. Make sure the volume backing `storage/` has room for your expected media, and keep an eye on it as your instance grows.
-- **The disk is still named `s3`:** This is cosmetic. The name is only an identifier, so everything works — it just looks unusual in your config.
+- **The disk is still named `s3`:** This is cosmetic. The name is only an identifier, so everything works. It just looks unusual in your config.
 - **Serving:** Files are served directly by your web server from `APP_URL/storage` rather than streamed through PHP. The Nginx and Apache examples in this guide already expose the `storage` symlink.
 - **Permissions:** Ensure `storage/` is writable by your web and queue user (see [File Permissions](#file-permissions)).
 - **Custom URLs:** This relies on media URLs being generated through `Storage::disk('s3')->url()`. If you've customized anything to build URLs directly from `AWS_URL`, those spots won't pick up the local path.
-
-This approach works reliably today. A dedicated media-disk environment variable is planned to make the choice between local and S3 storage more explicit down the line.
 
 ## Database Setup
 
