@@ -12,7 +12,7 @@ export default defineConfig({
             formats: ['iife'],
             fileName: () => 'embed.js'
         },
-        rollupOptions: {
+        rolldownOptions: {
             output: {
                 assetFileNames: 'embed.[ext]'
             }
