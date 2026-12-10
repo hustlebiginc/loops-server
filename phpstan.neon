@@ -33,3 +33,15 @@ parameters:
 
 #    ignoreErrors:
 #        - '#PHPDoc tag @var#'
+
+    ignoreErrors:
+        # Larastan 3.16 checks create()/update() attributes against model columns, but
+        # $request->validate() returns an untyped array, so these validated-input writes
+        # are reported even though the keys are constrained by the validation rules.
+        -
+            identifier: argument.type
+            message: '#expects array<model property of App\\Models\\(User|BlockedTerm|Page), mixed>, array given#'
+            paths:
+                - app/Http/Controllers/AccountSettingsController.php
+                - app/Http/Controllers/Api/AdminController.php
+                - app/Http/Controllers/PageController.php

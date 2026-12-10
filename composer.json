@@ -26,8 +26,8 @@
         }
     ],
     "require": {
-        "php": "^8.3|^8.4|^8.5",
-        "aws/aws-sdk-php": "3.406.0",
+        "php": "^8.4",
+        "aws/aws-sdk-php": "3.413.1",
         "bacon/bacon-qr-code": "^3.0",
         "dansup/klipy-php": "1.1.0",
         "dedoc/scramble": "^0.13.26",
@@ -42,14 +42,14 @@
         "laravel/ui": "^4.6",
         "lcobucci/jwt": "^5.6",
         "league/flysystem-aws-s3-v3": "^3.0",
-        "pbmedia/laravel-ffmpeg": "^8.7",
-        "phpseclib/phpseclib": "3.0.56",
+        "pbmedia/laravel-ffmpeg": "^9.1",
+        "phpseclib/phpseclib": "^4.0.4",
         "pragmarx/google2fa-laravel": "^3.0",
         "predis/predis": "^3.2",
         "resend/resend-laravel": "^1.0.0",
         "spatie/laravel-backup": "^10.2",
         "stevebauman/purify": "^6.3",
-        "symfony/mailgun-mailer": "^7.3"
+        "symfony/mailgun-mailer": "^8.2"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.6",
@@ -59,10 +59,10 @@
         "laravel/pint": "^1.22",
         "laravel/sail": "^1.26",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.1",
-        "pestphp/pest": "^4.0",
+        "nunomaduro/collision": "^8.9.6",
+        "pestphp/pest": "^5.4",
         "phpstan/phpstan": "^2.1",
-        "phpunit/phpunit": "^12.0"
+        "phpunit/phpunit": "^13.4.7"
     },
     "autoload": {
         "psr-4": {

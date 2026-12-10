@@ -133,12 +133,7 @@ class ProcessVideoAudioJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
     protected function hasAudioTrack(Video $video, string $path): bool
     {
         try {
-            $media = FFMpeg::fromDisk('s3')->open($path);
-
-            $res = $media->getAudioStream() !== null;
-            $media->cleanupTemporaryFiles();
-
-            return $res;
+            return FFMpeg::disk('s3')->open($path)->probe()->hasAudio();
         } catch (Throwable $e) {
             Log::warning('ffprobe failed while checking audio stream', [
                 'video_id' => $video->id,

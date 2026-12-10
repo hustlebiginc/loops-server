@@ -3,7 +3,6 @@
 namespace App\Jobs\Video;
 
 use App\Models\Video;
-use FFMpeg\Format\Video\X264;
 use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -11,8 +10,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Log;
-use ProtoneMedia\LaravelFFMpeg\Exporters\EncodingException;
-use ProtoneMedia\LaravelFFMpeg\Filesystem\Media;
+use ProtoneMedia\LaravelFFMpeg\Exceptions\MediaException;
+use ProtoneMedia\LaravelFFMpeg\ExportOutput;
 use ProtoneMedia\LaravelFFMpeg\Support\FFMpeg;
 
 class CompositeDuetVideo implements ShouldQueue
@@ -61,11 +60,12 @@ class CompositeDuetVideo implements ShouldQueue
                 $composedVideoPath,
                 $layout
             );
-        } catch (EncodingException $e) {
+        } catch (MediaException $e) {
             Log::error("Duet composition failed (FFmpeg) for duet ID: {$this->video->id}", [
                 'error' => $e->getMessage(),
-                'command' => $e->getCommand(),
-                'output' => $e->getErrorOutput(),
+                'phase' => $e->phase,
+                'category' => $e->category,
+                'output' => $e->diagnostics,
             ]);
 
             throw $e;
@@ -86,10 +86,9 @@ class CompositeDuetVideo implements ShouldQueue
                         'status' => 2,
                     ]);
                 }
-                FFMpeg::cleanupTemporaryFiles();
-            } catch (\Throwable $cleanupException) {
-                Log::warning('Failed to cleanup FFmpeg temporary files', [
-                    'error' => $cleanupException->getMessage(),
+            } catch (\Throwable $updateException) {
+                Log::warning('Failed to update duet video after composition', [
+                    'error' => $updateException->getMessage(),
                 ]);
             }
         }
@@ -105,80 +104,70 @@ class CompositeDuetVideo implements ShouldQueue
         string $outputPath,
         string $layout
     ) {
-        $format = new X264('aac', 'libx264');
-        $format->setAudioKiloBitrate(128);
-        $format->setAdditionalParameters([
-            '-preset', 'slow',
-            '-crf', '23',
-            '-pix_fmt', 'yuv420p',
-            '-movflags', '+faststart',
-            '-ac', '2',
-        ]);
+        $original = FFMpeg::disk($disk)->open($originalVideoPath);
+        $response = FFMpeg::disk($disk)->open($responseVideoPath);
+        $originalMetadata = $original->probe();
+
+        $exporter = $original->export();
+        $second = $exporter->addInput($response);
 
         if ($layout === 'side-by-side') {
-            $media1 = FFMpeg::fromDisk($disk)->open($originalVideoPath);
-            $media2 = FFMpeg::fromDisk($disk)->open($responseVideoPath);
+            $video1 = $originalMetadata->video();
+            $video2 = $response->probe()->video();
 
-            $video1 = $media1->getVideoStream();
-            $video2 = $media2->getVideoStream();
-
-            $width1 = $video1->get('width');
-            $height1 = $video1->get('height');
-            $width2 = $video2->get('width');
-            $height2 = $video2->get('height');
+            $width1 = $video1->width();
+            $height1 = $video1->height();
+            $width2 = $video2->width();
+            $height2 = $video2->height();
 
             $scaledHeight1 = (int) round(360 * ($height1 / $width1) / 2) * 2;
             $scaledHeight2 = (int) round(360 * ($height2 / $width2) / 2) * 2;
 
             $maxHeight = max($scaledHeight1, $scaledHeight2);
 
-            $exporter = FFMpeg::fromDisk($disk)
-                ->open([$originalVideoPath, $responseVideoPath])
-                ->export()
-                ->addFilter('[0:v]', "scale=360:-2,setsar=1,pad=360:{$maxHeight}:(ow-iw)/2:(oh-ih)/2", '[left]')
-                ->addFilter('[1:v]', "scale=360:-2,setsar=1,pad=360:{$maxHeight}:(ow-iw)/2:(oh-ih)/2", '[right]')
-                ->addFilter('[left][right]', 'hstack=inputs=2', '[v]')
-                ->addFilter('[0:a]', 'volume=0.5', '[a0]')
-                ->addFilter('[1:a]', 'volume=1.0', '[a1]')
-                ->addFilter('[a0][a1]', 'amix=inputs=2:duration=shortest', '[a]');
+            $exporter
+                ->filterComplex("[0:v]scale=360:-2,setsar=1,pad=360:{$maxHeight}:(ow-iw)/2:(oh-ih)/2[left]")
+                ->filterComplex("[{$second}:v]scale=360:-2,setsar=1,pad=360:{$maxHeight}:(ow-iw)/2:(oh-ih)/2[right]")
+                ->filterComplex('[left][right]hstack=inputs=2[v]');
         } else {
             $targetWidth = 1080;
-            $targetHeight = 1920;
             $halfHeight = 960;
 
-            $exporter = FFMpeg::fromDisk($disk)
-                ->open([$originalVideoPath, $responseVideoPath])
-                ->export()
-                ->addFilter(
-                    '[0:v]',
-                    "scale=-2:{$halfHeight}:force_original_aspect_ratio=decrease,".
+            $exporter
+                ->filterComplex(
+                    "[0:v]scale=-2:{$halfHeight}:force_original_aspect_ratio=decrease,".
                     "pad={$targetWidth}:{$halfHeight}:(ow-iw)/2:(oh-ih)/2:color=black,".
-                    'setsar=1',
-                    '[top]'
+                    'setsar=1[top]'
                 )
-                ->addFilter(
-                    '[1:v]',
-                    "scale=-2:{$halfHeight}:force_original_aspect_ratio=decrease,".
+                ->filterComplex(
+                    "[{$second}:v]scale=-2:{$halfHeight}:force_original_aspect_ratio=decrease,".
                     "pad={$targetWidth}:{$halfHeight}:(ow-iw)/2:(oh-ih)/2:color=black,".
-                    'setsar=1',
-                    '[bottom]'
+                    'setsar=1[bottom]'
                 )
-                ->addFilter('[top][bottom]', 'vstack=inputs=2', '[v]')
-                ->addFilter('[0:a]', 'volume=0.5', '[a0]')
-                ->addFilter('[1:a]', 'volume=1.0', '[a1]')
-                ->addFilter('[a0][a1]', 'amix=inputs=2:duration=shortest', '[a]');
+                ->filterComplex('[top][bottom]vstack=inputs=2[v]');
         }
 
-        // @phpstan-ignore-next-line
-        $exporter->addFormatOutputMapping(
-            $format,
-            Media::make($disk, $outputPath),
-            ['[v]', '[a]']
-        )
-            ->withVisibility('public')
+        $exporter
+            ->filterComplex('[0:a]volume=0.5[a0]')
+            ->filterComplex("[{$second}:a]volume=1.0[a1]")
+            ->filterComplex('[a0][a1]amix=inputs=2:duration=shortest[a]')
+            ->output($outputPath, fn (ExportOutput $output) => $output
+                ->map('[v]')
+                ->map('[a]')
+                // FFmpeg's defaults, which version 8 relied on: metadata and chapters from the first input.
+                ->metadataFrom(0)
+                ->chaptersFrom(0)
+                // Same rate control as version 8, whose X264 format passed both -b:v 1000k and -crf 23:
+                // libx264 encoded with CRF 23 (single pass) and ignored the bitrate.
+                ->video('libx264', crf: 23, preset: 'slow')
+                ->audio('aac', bitrate: '128k')
+                ->outputOptions(['-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-ac', '2'])
+                ->toDisk($disk)
+                ->visibility('public'))
             ->save();
 
-        return ['duration' => $exporter->getDurationInSeconds()];
+        // Version 8 reported the duration of the first input (the original loop).
+        return ['duration' => (int) round($originalMetadata->duration() ?? 0)];
     }
 
     /**

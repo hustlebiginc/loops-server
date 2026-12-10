@@ -137,18 +137,80 @@ const totalItems = computed(() => {
 
 const { hasInteracted, requiresInteraction, handleFirstInteraction } = useFeedInteraction()
 
+// The index of the item the last change activated. Scroll changes that arrive while a
+// change holds the lock are dropped, so the lock's release compares against this to
+// catch up with where the user has scrolled since.
+let activeIndex = -1
+
+// Where the feed has come to rest: a snap scroll sets currentItemIndex to its target
+// before it animates; otherwise the scroll position decides, as in handleScroll.
+const settledIndex = () => {
+    const container = scrollContainerRef.value
+    if (scrollState.isAnimating || isProgrammaticScroll.value || !container?.clientHeight) {
+        return currentItemIndex.value
+    }
+    return Math.round(container.scrollTop / container.clientHeight)
+}
+
+// How long an item change waits for its video to start before releasing the lock. The
+// attempt carries on after this, but a play() that never settles can't freeze the feed.
+const AUTOPLAY_LOCK_TIMEOUT_MS = 12000
+
+// Activates the item the feed has settled on, if a dropped change left another active.
+const catchUp = () => {
+    if (isChangingItem.value) return
+    const target = settledIndex()
+    if (target !== activeIndex && target >= 0 && target < totalItems.value) {
+        currentItemIndex.value = target
+        handleItemChange(target, activeIndex)
+    }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Ends the current change's wait for its video early, once the user scrolls on.
+let interruptAutoPlay = null
+
+const autoPlayItem = async (item, index) => {
+    const maxAttempts = 3
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        // Stop once the user has moved on: a late play() would start an off-screen video.
+        if (settledIndex() !== index) return
+
+        try {
+            await item.play()
+            return
+        } catch (error) {
+            if (attempt >= maxAttempts) {
+                console.error(`Failed to play video ${index} after ${maxAttempts} attempts:`, error)
+            } else {
+                await sleep(100 * attempt)
+            }
+        }
+    }
+}
+
 const handleItemChange = async (newIndex, oldIndex) => {
-    if (newIndex === oldIndex || isChangingItem.value) return
+    if (newIndex === oldIndex) return
+    if (isChangingItem.value) {
+        // Dropped for now; the change in progress catches up when it releases the lock.
+        interruptAutoPlay?.()
+        return
+    }
 
     isChangingItem.value = true
     const now = Date.now()
 
     if (now - lastActionTime.value < 300) {
         isChangingItem.value = false
+        // Check again once the window has passed, so a catch-up landing here isn't lost.
+        setTimeout(catchUp, 300 - (now - lastActionTime.value))
         return
     }
 
     lastActionTime.value = now
+    activeIndex = newIndex
 
     try {
         if (oldIndex >= 0 && oldIndex < totalItems.value) {
@@ -189,27 +251,12 @@ const handleItemChange = async (newIndex, oldIndex) => {
                 }
 
                 if (props.autoPlay && typeof newItem.play === 'function') {
-                    let playAttempts = 0
-                    const maxAttempts = 3
-
-                    while (playAttempts < maxAttempts) {
-                        try {
-                            await newItem.play()
-                            break
-                        } catch (error) {
-                            playAttempts++
-                            if (playAttempts >= maxAttempts) {
-                                console.error(
-                                    `Failed to play video ${newIndex} after ${maxAttempts} attempts:`,
-                                    error
-                                )
-                            } else {
-                                await new Promise((resolve) =>
-                                    setTimeout(resolve, 100 * playAttempts)
-                                )
-                            }
-                        }
-                    }
+                    await Promise.race([
+                        autoPlayItem(newItem, newIndex),
+                        sleep(AUTOPLAY_LOCK_TIMEOUT_MS),
+                        new Promise((resolve) => (interruptAutoPlay = resolve))
+                    ])
+                    interruptAutoPlay = null
                 }
 
                 if (props.onItemVisible) {
@@ -221,6 +268,7 @@ const handleItemChange = async (newIndex, oldIndex) => {
     } finally {
         setTimeout(() => {
             isChangingItem.value = false
+            catchUp()
         }, 200)
     }
 }
@@ -306,6 +354,9 @@ const handleScroll = (e) => {
             const oldIndex = currentItemIndex.value
             currentItemIndex.value = calculatedIndex
             handleItemChange(calculatedIndex, oldIndex)
+        } else if (isChangingItem.value && calculatedIndex !== currentItemIndex.value) {
+            // Dropped for now; the change in progress catches up when it releases the lock.
+            interruptAutoPlay?.()
         }
 
         checkLoadMore()

@@ -673,7 +673,7 @@ class AccountController extends Controller
             return $this->data([]);
         }
 
-        if ($profile->manuallyApprovesFollowers && $id != $authProfileId) {
+        if ($profile->manuallyApprovesFollowers) {
             $isFollowing = Follower::where('profile_id', $authProfileId)
                 ->where('following_id', $id)
                 ->exists();

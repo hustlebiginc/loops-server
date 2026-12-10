@@ -23,12 +23,13 @@
                     >
                         <video
                             ref="videoRef"
-                            class="video-js vjs-default-skin h-full w-full object-contain"
+                            class="feed-video h-full w-full object-contain"
                             playsinline
+                            loop
+                            preload="none"
                             :muted="isMuted"
-                        >
-                            <source :src="videoUrl" type="video/mp4" />
-                        </video>
+                            :src="videoUrl"
+                        ></video>
 
                         <div
                             v-if="isSensitive && !isSensitiveRevealed"
@@ -433,10 +434,9 @@ import {
 import { useVideoTracking } from '~/composables/useVideoTracking'
 import { useCommentStore } from '~/stores/comments'
 import { useFeedInteraction } from '~/composables/useFeedInteraction'
+import { useTapClickGuard } from '~/composables/useTapClickGuard'
 import ShareModal from '@/components/Feed/ShareModal.vue'
 import Comments from '@/components/Status/Comments.vue'
-import videojs from 'video.js'
-import 'video.js/dist/video-js.css'
 import LoopLink from '../LoopLink.vue'
 import { useReportModal } from '@/composables/useReportModal'
 import { useQueryClient } from '@tanstack/vue-query'
@@ -562,7 +562,9 @@ const touchStartY = ref(0)
 const isLongPress = ref(false)
 const longPressTimeout = ref(null)
 
+// The native <video> element once mounted; listeners are removed through playerListeners.
 let player = null
+let playerListeners = null
 
 const setCurrentVideoForComments = () => {
     videoStore.setVideo({
@@ -647,7 +649,7 @@ const handleVideoClick = async (e) => {
     } else if (isMobile.value) {
         pause()
     } else {
-        if (player && !player.paused()) {
+        if (player && !player.paused) {
             pause()
         } else {
             await handlePlayClick()
@@ -707,7 +709,7 @@ const toggleMute = () => {
     if (player) {
         const newMutedState = !isMuted.value
         setGlobalMuted(newMutedState)
-        player.muted(newMutedState)
+        player.muted = newMutedState
     }
 }
 
@@ -725,33 +727,24 @@ onMounted(async () => {
     }
 
     if (videoRef.value) {
-        player = videojs(videoRef.value, {
-            controls: false,
-            autoplay: false,
-            preload: 'none',
-            loop: true,
-            fluid: true,
-            muted: true,
-            playbackRates: [0.5, 1, 1.5, 2],
-            controlBar: {
-                children: [
-                    'playToggle',
-                    'volumePanel',
-                    'progressControl',
-                    'remainingTimeDisplay',
-                    'playbackRateMenuButton',
-                    'fullscreenToggle'
-                ]
-            }
-        })
-        player.on('loadedmetadata', () => {
-            videoDuration.value = player.duration()
+        player = videoRef.value
+        playerListeners = new AbortController()
+        const { signal } = playerListeners
 
-            const videoElement = player.tech({ IWillNotUseThisInPlugins: true }).el()
+        // Video.js cancelled the emulated click after a tap on the video; keep that, or a
+        // mobile tap is handled twice (touchend pauses, then the click resumes).
+        useTapClickGuard(player, { signal })
 
-            if (videoElement) {
-                videoWidth.value = videoElement.videoWidth
-                videoHeight.value = videoElement.videoHeight
+        // Start muted, as the player always has; play() unmutes after a user interaction.
+        player.muted = true
+
+        player.addEventListener(
+            'loadedmetadata',
+            () => {
+                videoDuration.value = player.duration
+
+                videoWidth.value = player.videoWidth
+                videoHeight.value = player.videoHeight
 
                 const aspectRatio = videoWidth.value / videoHeight.value
 
@@ -762,41 +755,99 @@ onMounted(async () => {
                 } else {
                     videoOrientation.value = 'square'
                 }
-            }
-        })
-        player.on('ready', () => {
-            playerReady.value = true
-
-            if (props.altText) {
-                const el = player.el().querySelector('video')
-
-                if (el) {
-                    el.setAttribute('aria-label', props.altText)
+            },
+            { signal }
+        )
+        player.addEventListener(
+            'play',
+            () => {
+                isPaused.value = false
+                watchStartTime.value = Date.now()
+                if (hasGlobalInteraction.value) {
+                    player.muted = isMuted.value
                 }
-            }
-        })
-        player.on('play', function () {
-            isPaused.value = false
-            watchStartTime.value = Date.now()
-            if (hasGlobalInteraction.value) {
-                player.muted(isMuted.value)
-            }
-        })
-        player.on('pause', function () {
-            isPaused.value = true
-            showMobilePauseButton.value = false
-            if (watchStartTime.value > 0) {
-                const sessionDuration = (Date.now() - watchStartTime.value) / 1000
-                accumulatedWatchTime.value += sessionDuration
-                watchStartTime.value = 0
-            }
-        })
-        player.on('error', function (e) {
-            console.error('Video error:', e, props.videoId)
-            playerReady.value = false
-        })
+            },
+            { signal }
+        )
+        player.addEventListener(
+            'pause',
+            () => {
+                isPaused.value = true
+                showMobilePauseButton.value = false
+                if (watchStartTime.value > 0) {
+                    const sessionDuration = (Date.now() - watchStartTime.value) / 1000
+                    accumulatedWatchTime.value += sessionDuration
+                    watchStartTime.value = 0
+                }
+            },
+            { signal }
+        )
+        player.addEventListener(
+            'error',
+            (e) => {
+                console.error('Video error:', player?.error || e, props.videoId)
+                playerReady.value = false
+            },
+            { signal }
+        )
+
+        if (props.altText) {
+            player.setAttribute('aria-label', props.altText)
+        }
+
+        playerReady.value = true
     }
 })
+
+const teardownPlayer = () => {
+    if (!player) return
+
+    playerListeners?.abort()
+    playerListeners = null
+    player.pause()
+    // Release the network connection and decoder for the element being removed.
+    player.removeAttribute('src')
+    player.load()
+    player = null
+}
+
+// Wait for the element to become playable again after an error, as play() did with the
+// ready event, but no longer than three seconds, and stop early if it fails again.
+const waitForPlayable = () =>
+    new Promise((resolve) => {
+        const settled = new AbortController()
+        const finish = () => {
+            settled.abort()
+            resolve()
+        }
+        player.addEventListener('loadeddata', finish, { signal: settled.signal })
+        player.addEventListener('error', finish, { signal: settled.signal })
+        setTimeout(finish, 3000)
+    })
+
+// How long play() waits for the first frame before giving up, so a video that never
+// loads can't hold the feed's item change (and with it, every later item) forever.
+const LOAD_TIMEOUT_MS = 10000
+
+// readyState: 1 = HAVE_METADATA, 2 = HAVE_CURRENT_DATA. Rejects if the video fails to
+// load (a broken or missing file) or takes longer than LOAD_TIMEOUT_MS.
+const waitForCurrentData = () =>
+    new Promise((resolve, reject) => {
+        const startedAt = Date.now()
+        const checkReady = () => {
+            if (!player || player.readyState >= 2) resolve()
+            else if (player.error)
+                reject(new Error(`Video failed to load (code ${player.error.code})`))
+            else if (Date.now() - startedAt > LOAD_TIMEOUT_MS)
+                reject(new Error('Video load timed out'))
+            else setTimeout(checkReady, 50)
+        }
+        checkReady()
+    })
+
+// Bumped by every play() and pause(), so a play() still waiting for data can tell that a
+// later pause has superseded it.
+let playRequest = 0
 
 const flushTracking = (reason = 'unknown') => {
     let pendingSession = 0
@@ -843,10 +894,7 @@ onBeforeUnmount(() => {
         clearTimeout(longPressTimeout.value)
     }
 
-    if (player) {
-        player.dispose()
-        player = null
-    }
+    teardownPlayer()
 
     commentStore.clearComments(props.videoId)
 })
@@ -857,30 +905,30 @@ const play = async () => {
     }
     if (!player) return Promise.resolve()
     if (!canInteract.value) return Promise.resolve()
-    try {
-        isVisible.value = true
-        if (!playerReady.value) {
-            await new Promise((resolve) => {
-                player.one('ready', resolve)
-                setTimeout(resolve, 3000)
-            })
-        }
-        if (player.readyState() < 2) {
+    const request = ++playRequest
+    isVisible.value = true
+    // After an error no loadeddata will come until the reload below, so don't wait for it.
+    if (!playerReady.value && !player.error) {
+        await waitForPlayable()
+    }
+    if (player.readyState < 2) {
+        // Reload to retry after an error or to start a preload="none" video, but don't restart
+        // a download that is already in progress.
+        if (player.error || player.networkState !== HTMLMediaElement.NETWORK_LOADING) {
             player.load()
-            await new Promise((resolve) => {
-                const checkReady = () => {
-                    if (player.readyState() >= 2) resolve()
-                    else setTimeout(checkReady, 50)
-                }
-                checkReady()
-            })
         }
-        player.muted(hasGlobalInteraction.value ? isMuted.value : true)
+        // Load failures are thrown to the caller, not retried muted: muting can't fix them.
+        await waitForCurrentData()
+    }
+    // The item may have been paused or scrolled away while the video loaded.
+    if (!player || request !== playRequest || !isVisible.value) return
+    try {
+        player.muted = hasGlobalInteraction.value ? isMuted.value : true
         await player.play()
         isPaused.value = false
     } catch (error) {
         try {
-            player.muted(true)
+            player.muted = true
             await player.play()
             isPaused.value = false
         } catch (retryError) {
@@ -900,6 +948,7 @@ const checkCommentDrawer = async () => {
 }
 
 const pause = () => {
+    playRequest++
     if (player) {
         player.pause()
         showMobilePauseButton.value = false
@@ -954,7 +1003,7 @@ const handlePlayClick = async () => {
 }
 
 const preload = async () => {
-    if (player && player.readyState() < 1) {
+    if (player && player.readyState < 1) {
         try {
             player.load()
         } catch (error) {
@@ -985,7 +1034,7 @@ const onVisible = () => {
 
 const onHidden = () => {
     // Pause internally to stop the visual playing, but don't let it mess up our math
-    if (player && !player.paused()) {
+    if (player && !player.paused) {
         player.pause()
     }
     // Force flush immediately
@@ -1079,64 +1128,6 @@ defineExpose({
     .video-wrapper {
         height: calc(100dvh - 60px);
     }
-}
-
-.video-js {
-    font-size: 14px;
-}
-
-.video-js .vjs-control-bar {
-    background-color: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-}
-
-.video-js .vjs-progress-control {
-    position: absolute;
-    width: 100%;
-    bottom: 3.5em;
-    height: 0.5em;
-}
-
-.video-js .vjs-progress-control:hover {
-    height: 1em;
-    transform: translateY(0.25em);
-}
-
-.video-js .vjs-progress-holder {
-    height: 100%;
-}
-
-.video-js .vjs-play-progress {
-    background-color: #fff;
-}
-
-.video-js .vjs-big-play-button {
-    background-color: transparent !important;
-    border: none;
-    border-radius: 50%;
-    width: 3em;
-    height: 3em;
-    line-height: 3em;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-}
-
-.video-js:hover .vjs-big-play-button {
-    background-color: transparent;
-}
-
-.video-js .vjs-volume-panel {
-    margin-right: 0.5em;
-}
-
-.video-js .vjs-time-control {
-    padding-left: 0.5em;
-    padding-right: 0.5em;
-}
-
-.video-js .vjs-playback-rate .vjs-menu {
-    width: 8em;
 }
 
 .play-overlay {
@@ -1261,7 +1252,7 @@ defineExpose({
         overflow-x: hidden;
     }
 
-    .video-js {
+    .feed-video {
         width: 100% !important;
         height: 100% !important;
     }

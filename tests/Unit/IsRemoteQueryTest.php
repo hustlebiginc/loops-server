@@ -21,7 +21,6 @@ class IsRemoteQueryTest extends TestCase
         $ref = new ReflectionClass(SearchController::class);
         $controller = $ref->newInstanceWithoutConstructor();
         $method = $ref->getMethod('isRemoteQuery');
-        $method->setAccessible(true);
 
         return $method->invoke($controller, $query);
     }

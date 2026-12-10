@@ -79,25 +79,22 @@ export default defineConfig({
         exclude: ['mediabunny']
     },
     build: {
-        minify: 'esbuild',
         cssCodeSplit: true,
         chunkSizeWarningLimit: 1024,
         sourcemap: false,
-        commonjsOptions: {
-            transformMixedEsModules: true,
-            strictRequires: 'auto'
-        },
-        rollupOptions: {
+        rolldownOptions: {
             output: {
-                manualChunks(id) {
-                    if (!id.includes('node_modules')) return
-                    if (
-                        /[\\/](vue|@vue|vue-router|vue-i18n|@intlify|pinia|@vueuse|@unhead)[\\/]/.test(
-                            id
-                        )
-                    ) {
-                        return 'vendor-core'
-                    }
+                codeSplitting: {
+                    groups: [
+                        {
+                            name: 'vendor-core',
+                            test: (id) =>
+                                id.includes('node_modules') &&
+                                /[\\/](vue|@vue|vue-router|vue-i18n|@intlify|pinia|@vueuse|@unhead)[\\/]/.test(
+                                    id
+                                )
+                        }
+                    ]
                 }
             }
         }
