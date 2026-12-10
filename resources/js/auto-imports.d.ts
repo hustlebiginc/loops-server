@@ -313,6 +313,7 @@ declare global {
     const useSupported: typeof import('@vueuse/core').useSupported
     const useSwipe: typeof import('@vueuse/core').useSwipe
     const useTagFeedStore: typeof import('./stores/tagFeed.js').useTagFeedStore
+    const useTapClickGuard: typeof import('./composables/useTapClickGuard.js').useTapClickGuard
     const useTemplateRef: typeof import('vue').useTemplateRef
     const useTemplateRefsList: typeof import('@vueuse/core').useTemplateRefsList
     const useTemporalNow: typeof import('@vueuse/core').useTemporalNow
@@ -837,6 +838,9 @@ declare module 'vue' {
         readonly useSwipe: UnwrapRef<(typeof import('@vueuse/core'))['useSwipe']>
         readonly useTagFeedStore: UnwrapRef<
             (typeof import('./stores/tagFeed.js'))['useTagFeedStore']
+        >
+        readonly useTapClickGuard: UnwrapRef<
+            (typeof import('./composables/useTapClickGuard.js'))['useTapClickGuard']
         >
         readonly useTemplateRef: UnwrapRef<(typeof import('vue'))['useTemplateRef']>
         readonly useTemplateRefsList: UnwrapRef<

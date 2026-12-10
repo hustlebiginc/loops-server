@@ -319,6 +319,7 @@
     "useSupported": true,
     "useSwipe": true,
     "useTagFeedStore": true,
+    "useTapClickGuard": true,
     "useTemplateRef": true,
     "useTemplateRefsList": true,
     "useTemporalNow": true,
