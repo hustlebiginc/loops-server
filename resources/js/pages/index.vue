@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import { inject, computed, shallowRef, watch } from 'vue'
+import { inject, computed } from 'vue'
 import { useFeed } from '~/composables/useFeed'
 import { usePublicFeed } from '~/composables/usePublicFeed'
 import { useFeedInteraction } from '~/composables/useFeedInteraction'
@@ -28,21 +28,15 @@ import VideoPlayer from '~/components/Feed/VideoPlayer.vue'
 
 const authStore = inject('authStore')
 
-const activeFeed = shallowRef(null)
-
 const { hasInteracted, handleFirstInteraction, globalMuted } = useFeedInteraction()
 
-watch(
-    () => authStore.authenticated,
-    (isAuthenticated, _, onCleanup) => {
-        activeFeed.value = isAuthenticated ? useFeed() : usePublicFeed()
-    },
-    { immediate: true }
-)
+// Vue Query hooks must run during setup, so both feeds are created here and the
+// auth state only decides which one fetches and is shown.
+const isAuthenticated = computed(() => authStore.authenticated)
+const privateFeed = useFeed({ enabled: isAuthenticated })
+const publicFeed = usePublicFeed({ enabled: computed(() => !isAuthenticated.value) })
 
-const feedData = computed(() => {
-    return activeFeed.value
-})
+const feedData = computed(() => (isAuthenticated.value ? privateFeed : publicFeed))
 
 const getVideoProps = (post, index) => ({
     'video-id': post.id,
