@@ -116,7 +116,7 @@
                             Close
                         </button>
                         <AnimatedButton @click="handleJoin" class="flex-1">
-                            Join Loops
+                            Join GritTime
                         </AnimatedButton>
                     </div>
                 </div>

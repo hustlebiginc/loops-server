@@ -25,7 +25,8 @@
                                 Your account is in good standing
                             </h3>
                             <p class="text-sm text-green-700 dark:text-green-400">
-                                You currently have no restrictions and can use all Loops features.
+                                You currently have no restrictions and can use all GritTime
+                                features.
                             </p>
                         </div>
                     </div>
@@ -182,9 +183,9 @@
                 >
                     <div class="p-6">
                         <p class="text-sm text-gray-600 dark:text-gray-300 mb-4">
-                            To maintain a safe and positive environment, all Loops users must follow
-                            our Community Guidelines. Violations can result in content removal,
-                            account restrictions, or suspension.
+                            To maintain a safe and positive environment, all GritTime users must
+                            follow our Community Guidelines. Violations can result in content
+                            removal, account restrictions, or suspension.
                         </p>
 
                         <div class="space-y-3">
@@ -392,7 +393,7 @@ const showRestoredModal = async () => {
                 </div>
                 <div>
                     <p class="text-sm text-gray-700 dark:text-gray-200">
-                        Your Loops account has been
+                        Your GritTime account has been
                         <span class="font-semibold text-emerald-600 dark:text-emerald-400">
                             successfully restored
                         </span>

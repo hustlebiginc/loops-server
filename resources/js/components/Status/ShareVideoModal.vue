@@ -339,7 +339,7 @@ const canNativeShare = computed(() => {
     if (!navigator.canShare) return true
     try {
         return navigator.canShare({
-            title: 'Loops',
+            title: 'GritTime',
             text: props.shareText,
             url: props.url
         })
@@ -410,7 +410,7 @@ const copyLink = async () => {
 const nativeShare = async () => {
     try {
         await navigator.share({
-            title: 'Loops',
+            title: 'GritTime',
             text: props.shareText,
             url: props.url
         })

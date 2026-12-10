@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'choseYourPreferredLanguage' => 'Choose your preferred language for the Loops interface.',
+    'choseYourPreferredLanguage' => 'Choose your preferred language for the GritTime interface.',
     'displayLanguage' => 'Display Language',
     'language' => 'Language',
     'picker' => [

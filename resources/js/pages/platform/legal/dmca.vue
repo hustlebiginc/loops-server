@@ -12,7 +12,7 @@
                         class="mt-6 text-lg leading-8 text-gray-600 dark:text-slate-400 max-w-2xl mx-auto"
                     >
                         We respect the intellectual property rights of others and expect our
-                        community to do the same. If you believe content on Loops infringes your
+                        community to do the same. If you believe content on GritTime infringes your
                         copyright, you can submit a takedown notice and we'll review it promptly.
                     </p>
                 </div>
@@ -259,7 +259,7 @@ const takedownItems = [
     {
         title: 'Identification of the infringing material',
         description:
-            'Provide the direct URL(s) on Loops where the material appears, along with any other details that help us locate it.'
+            'Provide the direct URL(s) on GritTime where the material appears, along with any other details that help us locate it.'
     },
     {
         title: 'Your contact information',

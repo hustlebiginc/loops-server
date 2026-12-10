@@ -9,11 +9,11 @@
             <div class="flex items-center justify-center bg-white px-6 py-16 dark:bg-gray-950">
                 <div class="w-full max-w-sm">
                     <div class="mb-10 flex flex-col items-center lg:hidden">
-                        <img src="/img/logo-light.svg" alt="Loops" class="h-12 w-auto" />
+                        <img src="/img/logo-light.svg" alt="GritTime" class="h-12 w-auto" />
                         <span
                             class="mt-3 text-2xl font-bold tracking-tight text-gray-900 dark:text-white"
                         >
-                            Loops
+                            GritTime
                         </span>
                     </div>
 

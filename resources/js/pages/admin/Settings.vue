@@ -3,7 +3,7 @@
         <div class="mb-6">
             <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Settings</h1>
             <p class="mt-2 text-gray-600 dark:text-gray-400">
-                Manage your Loops instance configuration and preferences
+                Manage your GritTime instance configuration and preferences
             </p>
         </div>
 
@@ -2025,7 +2025,7 @@ const videoFormats = ['mp4', 'webm', 'mov', 'avi', 'mkv']
 
 const settings = reactive({
     general: {
-        instanceName: 'My Loops Instance',
+        instanceName: 'My GritTime Instance',
         instanceUrl: 'https://loops.example.com',
         instanceDescription:
             'A creative community for sharing short videos and connecting with others.',

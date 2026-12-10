@@ -113,7 +113,7 @@ class LoopsEmbed {
         const btn = this.root.querySelector('.action-share')
         if (!btn || !this.videoUrl) return
         btn.addEventListener('click', async () => {
-            const data = { title: 'Loops', url: this.videoUrl }
+            const data = { title: 'GritTime', url: this.videoUrl }
             if (navigator.share) {
                 try {
                     await navigator.share(data)

@@ -23,7 +23,7 @@
                 class="fixed inset-x-0 bottom-4 z-50 mx-auto flex w-fit items-center gap-3 rounded-full border border-slate-200 bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur dark:border-slate-800 dark:bg-slate-900/95"
             >
                 <span class="text-sm text-slate-700 dark:text-slate-200">
-                    A new version of Loops is available.
+                    A new version of GritTime is available.
                 </span>
                 <button
                     @click="reload"
