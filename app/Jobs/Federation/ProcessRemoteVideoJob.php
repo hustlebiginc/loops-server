@@ -10,7 +10,6 @@ use App\Services\SanitizeService;
 use App\Services\VideoService;
 use Carbon\Carbon;
 use Exception;
-use FFMpeg\Format\Video\X264;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -95,17 +94,22 @@ class ProcessRemoteVideoJob implements ShouldBeUnique, ShouldQueue
             $media = FFMpeg::open($relativeTempPath);
 
             $fullTempPath = storage_path('app/private/'.$relativeTempPath);
-            $duration = $media->getDurationInSeconds();
+            $duration = $media->probe()->duration() ?? 0;
             $sizeKb = (int) round(filesize($fullTempPath) / 1024);
 
             $filename = Str::random(40).'.mp4';
             $s3Path = "videos/{$profile->id}/{$video->id}/{$filename}";
             $disk = 's3';
 
+            // Same encode as the version 8 X264 format: two-pass 1000k H.264 and 128k AAC. Of its extra x264
+            // flags only -refs 6 differs from the libx264 defaults; the rest restated the default values.
             $media->export()
+                ->video('libx264', bitrate: '1000k')
+                ->audio('aac', bitrate: '128k')
+                ->twoPass()
+                ->outputOptions(['-refs', '6'])
                 ->toDisk($disk)
-                ->inFormat(new X264('aac', 'libx264'))
-                ->withVisibility('public')
+                ->visibility('public')
                 ->save($s3Path);
 
             $thumbnailPath = $this->extractThumbnail($relativeTempPath, $s3Path, $video->id);
@@ -202,10 +206,9 @@ class ProcessRemoteVideoJob implements ShouldBeUnique, ShouldQueue
             $thumbS3Path = str_replace('.'.$ext, '_thumb_'.$randomStr.'.jpg', $s3VideoPath);
 
             FFMpeg::open($relativeTempPath)
-                ->getFrameFromSeconds(0)
-                ->export()
+                ->frame(0)
                 ->toDisk('s3')
-                ->withVisibility('public')
+                ->visibility('public')
                 ->save($thumbS3Path);
 
             if (! Storage::disk('s3')->exists($thumbS3Path)) {

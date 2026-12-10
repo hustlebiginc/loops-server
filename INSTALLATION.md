@@ -6,11 +6,11 @@ Loops is a TikTok-like video sharing platform (with [ActivityPub](https://activi
 
 ### Minimum Versions
 
-- **PHP**: 8.3+
+- **PHP**: 8.4+
 - **MySQL**: 8.0+
 - **Redis**: 6.0+
-- **FFmpeg**: 4.5+ (8.0+ recommended)
-- **Node.js**: 20+
+- **FFmpeg**: 9.0+ (FFmpeg and FFprobe must come from the same build)
+- **Node.js**: 22.12+ (or 20.19+)
 - **Composer**: 2.0+
 
 ### PHP Extensions Required
@@ -125,6 +125,9 @@ MAIL_FROM_NAME="${APP_NAME}"
 # Video Processing
 FFMPEG_BINARIES=/usr/bin/ffmpeg
 FFPROBE_BINARIES=/usr/bin/ffprobe
+# Both binaries must report the same release, 9.0 or later; this check runs before
+# every FFmpeg job. Only disable it if you know your build is compatible.
+# FFMPEG_VERIFY_VERSION=true
 ```
 
 ## Using Local Storage Instead of S3

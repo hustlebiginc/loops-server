@@ -33,14 +33,13 @@ class VideoBackfillDuration extends Command
         $this->info('Backfilling for '.$limit.' videos...');
         foreach ($videos as $video) {
             try {
-                $media = FFMpeg::fromDisk('s3')->open($video->vid);
-                $video->duration = $media->getDurationInSeconds();
+                $duration = FFMpeg::disk('s3')->open($video->vid)->probe()->duration();
+                $video->duration = (int) round($duration ?? 0);
                 if (! empty($video->caption)) {
                     $video->syncHashtagsFromCaption();
                     $video->syncMentionsFromCaption();
                 }
                 $video->saveQuietly();
-                FFMpeg::cleanupTemporaryFiles();
                 $this->info('Backfilled '.$video->id);
             } catch (\Exception $e) {
 
