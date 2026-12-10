@@ -1,5 +1,8 @@
 # Loops
 
+> [!NOTE]
+> This is **GritTime**, a modified version of [Loops Server](https://github.com/joinloops/loops-server), licensed under the AGPLv3. See [NOTICE.md](NOTICE.md) for the changes.
+
 <p align="center">
   <strong>The short video sharing platform for the social web.</strong>
   <br />
@@ -149,3 +152,5 @@ Thanks to the [Fastly Fast Forward](https://www.fastly.com/fast-forward) program
 ## License
 
 Loops Server is open-source software licensed under the [GNU Affero General Public License v3.0](LICENSE).
+
+This repository is GritTime, a modified version of Loops Server, and is distributed under the same license. See [NOTICE.md](NOTICE.md) for what was changed and when.
