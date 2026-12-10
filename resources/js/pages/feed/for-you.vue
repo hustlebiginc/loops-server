@@ -32,7 +32,7 @@
 </template>
 
 <script setup>
-import { inject, computed, shallowRef, watch } from 'vue'
+import { inject, computed } from 'vue'
 import { useForYouFeed } from '~/composables/useForYouFeed'
 import { usePublicFeed } from '~/composables/usePublicFeed'
 import { useFeedInteraction } from '~/composables/useFeedInteraction'
@@ -42,21 +42,15 @@ import VideoPlayerTracking from '~/components/Feed/VideoPlayerTracking.vue'
 
 const authStore = inject('authStore')
 
-const activeFeed = shallowRef(null)
-
 const { hasInteracted, handleFirstInteraction, globalMuted } = useFeedInteraction()
 
-watch(
-    () => authStore.authenticated,
-    (isAuthenticated, _, onCleanup) => {
-        activeFeed.value = isAuthenticated ? useForYouFeed() : usePublicFeed()
-    },
-    { immediate: true }
-)
+// Vue Query hooks must run during setup, so both feeds are created here and the
+// auth state only decides which one fetches and is shown.
+const isAuthenticated = computed(() => authStore.authenticated)
+const forYouFeed = useForYouFeed({ enabled: isAuthenticated })
+const publicFeed = usePublicFeed({ enabled: computed(() => !isAuthenticated.value) })
 
-const feedData = computed(() => {
-    return activeFeed.value
-})
+const feedData = computed(() => (isAuthenticated.value ? forYouFeed : publicFeed))
 
 const showEmptyState = computed(() => {
     if (!feedData.value || !authStore.authenticated) {
