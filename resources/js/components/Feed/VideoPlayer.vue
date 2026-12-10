@@ -788,22 +788,42 @@ const teardownPlayer = () => {
 }
 
 // Wait for the element to become playable again after an error, as play() did with the
-// ready event, but no longer than three seconds.
+// ready event, but no longer than three seconds, and stop early if it fails again.
 const waitForPlayable = () =>
     new Promise((resolve) => {
-        player.addEventListener('loadeddata', resolve, { once: true })
-        setTimeout(resolve, 3000)
+        const settled = new AbortController()
+        const finish = () => {
+            settled.abort()
+            resolve()
+        }
+        player.addEventListener('loadeddata', finish, { signal: settled.signal })
+        player.addEventListener('error', finish, { signal: settled.signal })
+        setTimeout(finish, 3000)
     })
 
-// readyState: 1 = HAVE_METADATA, 2 = HAVE_CURRENT_DATA.
+// How long play() waits for the first frame before giving up, so a video that never
+// loads can't hold the feed's item change (and with it, every later item) forever.
+const LOAD_TIMEOUT_MS = 10000
+
+// readyState: 1 = HAVE_METADATA, 2 = HAVE_CURRENT_DATA. Rejects if the video fails to
+// load (a broken or missing file) or takes longer than LOAD_TIMEOUT_MS.
 const waitForCurrentData = () =>
-    new Promise((resolve) => {
+    new Promise((resolve, reject) => {
+        const startedAt = Date.now()
         const checkReady = () => {
             if (!player || player.readyState >= 2) resolve()
+            else if (player.error)
+                reject(new Error(`Video failed to load (code ${player.error.code})`))
+            else if (Date.now() - startedAt > LOAD_TIMEOUT_MS)
+                reject(new Error('Video load timed out'))
             else setTimeout(checkReady, 50)
         }
         checkReady()
     })
+
+// Bumped by every play() and pause(), so a play() still waiting for data can tell that a
+// later pause has superseded it.
+let playRequest = 0
 
 watch(
     () => [props.videoId, props.isSensitive],
@@ -835,15 +855,24 @@ const play = async () => {
     }
     if (!player) return Promise.resolve()
     if (!canInteract.value) return Promise.resolve()
-    try {
-        isVisible.value = true
-        if (!playerReady.value) {
-            await waitForPlayable()
-        }
-        if (player.readyState < 2) {
+    const request = ++playRequest
+    isVisible.value = true
+    // After an error no loadeddata will come until the reload below, so don't wait for it.
+    if (!playerReady.value && !player.error) {
+        await waitForPlayable()
+    }
+    if (player.readyState < 2) {
+        // Reload to retry after an error or to start a preload="none" video, but don't restart
+        // a download that is already in progress.
+        if (player.error || player.networkState !== HTMLMediaElement.NETWORK_LOADING) {
             player.load()
-            await waitForCurrentData()
         }
+        // Load failures are thrown to the caller, not retried muted: muting can't fix them.
+        await waitForCurrentData()
+    }
+    // The item may have been paused or scrolled away while the video loaded.
+    if (!player || request !== playRequest || !isVisible.value) return
+    try {
         player.muted = hasGlobalInteraction.value ? isMuted.value : true
         await player.play()
         isPaused.value = false
@@ -869,6 +898,7 @@ const checkCommentDrawer = async () => {
 }
 
 const pause = () => {
+    playRequest++
     if (player) {
         player.pause()
         showMobilePauseButton.value = false
