@@ -28,7 +28,7 @@ return [
     'inboundDisabled' => 'This server is not accepting account moves right now.',
     'incomingFrom' => 'From :account',
     'incomingTitle' => 'Incoming migration',
-    'intro' => 'Move your Loops account to another server, or bring an account here. Your videos, playlists and follows come with you, and your followers are moved automatically.',
+    'intro' => 'Move your GritTime account to another server, or bring an account here. Your videos, playlists and follows come with you, and your followers are moved automatically.',
     'itemsProgress' => ':done of :total items',
     'keepGoing' => 'Keep going',
     'movedMessage' => 'This account moved to :account on :date. People who visit this profile are pointed to your new account. You can still sign in here to review your data.',

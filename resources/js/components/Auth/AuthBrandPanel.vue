@@ -6,8 +6,8 @@
         <div class="absolute -bottom-32 -right-16 h-96 w-96 rounded-full bg-black/20 blur-3xl" />
 
         <div class="relative flex items-center gap-3">
-            <img src="/img/logo-light.svg" alt="Loops" class="h-9 w-auto" />
-            <span class="text-2xl font-bold tracking-tight text-white"> Loops </span>
+            <img src="/img/logo-light.svg" alt="GritTime" class="h-9 w-auto" />
+            <span class="text-2xl font-bold tracking-tight text-white"> GritTime </span>
         </div>
 
         <div class="relative max-w-md">

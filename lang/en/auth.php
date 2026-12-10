@@ -31,8 +31,8 @@ return [
     'inviteIsNotValid' => 'Invite is not valid.',
     'inviteLinkNotValid' => 'Invite link not valid',
     'invitedBy' => 'Invited by',
-    'joinLoopsVideo' => 'Join Loops.video',
-    'joinLoopsWithYourInvite' => 'Join Loops with your invite',
+    'joinLoopsVideo' => 'Join GritTime',
+    'joinLoopsWithYourInvite' => 'Join GritTime with your invite',
     'needHelpAskTheAdminWhoSentYouThisInvite' => 'Need help? Ask the admin who sent you this invite.',
     'openSourceCommunityFunded' => 'Open source and community funded.',
     'password' => 'The provided password is incorrect.',
@@ -55,5 +55,5 @@ return [
     'whatsYourBirthdate' => 'What\'s your birthdate?',
     'yourAccountIsReadyYouCanSignInNow' => 'Your account is ready. You can sign in now.',
     'yourBirthdateWontBePublic' => 'Your birthdate won\'t be public.',
-    'youveBeenInvitedToCreateALoopsAccount' => 'You\'ve been invited to create a Loops account. We\'ll verify your invite first, then you can choose a username and complete your signup.',
+    'youveBeenInvitedToCreateALoopsAccount' => 'You\'ve been invited to create a GritTime account. We\'ll verify your invite first, then you can choose a username and complete your signup.',
 ];

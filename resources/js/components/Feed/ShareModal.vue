@@ -345,8 +345,8 @@ const urlHint = computed(() => {
 const shareText = computed(() => {
     if (props.type === 'profile') {
         return props.username
-            ? `Check out @${props.username} on Loops`
-            : 'Check out this account on Loops'
+            ? `Check out @${props.username} on GritTime`
+            : 'Check out this account on GritTime'
     }
     return props.username ? `Check out @${props.username}'s loop` : 'Check out this loop'
 })
@@ -465,7 +465,7 @@ const canNativeShare = computed(() => {
     if (!navigator.canShare) return true
     try {
         return navigator.canShare({
-            title: 'Loops',
+            title: 'GritTime',
             text: shareText.value,
             url: props.url
         })
@@ -543,7 +543,7 @@ const copyLink = async () => {
 const nativeShare = async () => {
     try {
         await navigator.share({
-            title: 'Loops',
+            title: 'GritTime',
             text: shareText.value,
             url: props.url
         })

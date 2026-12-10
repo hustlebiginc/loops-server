@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('app.name', 'Loops') }}</title>
+    <title>{{ config('app.name', 'GritTime') }}</title>
     <meta name="app-version" content="{{ \App\Services\ViteService::get() }}">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
@@ -12,7 +12,7 @@
     <div id="app">
         <header class="my-10 flex items-center justify-center gap-3">
             <img src="/nav-logo.png" width="60" />
-            <div class="text-3xl tracking-tight font-bold dark:text-white">Loops</div>
+            <div class="text-3xl tracking-tight font-bold dark:text-white">GritTime</div>
         </header>
         <main class="py-8">
             @yield('content')

@@ -136,10 +136,10 @@ class SettingsFileService
         return [
             [
                 'key' => 'general.instanceName',
-                'value' => 'My Loops Instance',
+                'value' => 'My GritTime Instance',
                 'type' => 'string',
                 'is_public' => true,
-                'description' => 'The display name of this Loops instance',
+                'description' => 'The display name of this GritTime instance',
             ],
             [
                 'key' => 'general.instanceUrl',

@@ -94,7 +94,7 @@
                                         class="absolute bottom-0 left-0 right-0 flex items-center justify-between bg-[#F02C56] px-2.5 py-1.5"
                                     >
                                         <span class="text-[10px] font-semibold text-white"
-                                            >Watch on Loops</span
+                                            >Watch on GritTime</span
                                         >
                                         <div
                                             class="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-[#F02C56] hover:bg-gray-100"

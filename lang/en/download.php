@@ -11,7 +11,7 @@ return [
     'privacyTitle' => 'Privacy first',
     'subtitle' => 'All the fun of short-form video, none of the corporate control. Now on iOS and Android.',
     'title' => 'Get the Loops app',
-    'webBody' => 'You can also use Loops right in your browser. No install required.',
-    'webCta' => 'Open Loops on the web',
+    'webBody' => 'You can also use GritTime right in your browser. No install required.',
+    'webCta' => 'Open GritTime on the web',
     'webTitle' => 'Prefer your browser?',
 ];

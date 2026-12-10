@@ -83,7 +83,7 @@
         iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
         iframe.setAttribute('loading', 'lazy')
         iframe.setAttribute('scrolling', 'no')
-        iframe.setAttribute('title', 'Loops video')
+        iframe.setAttribute('title', 'GritTime video')
         iframe.style.cssText = [
             'display:block',
             'width:100%',
